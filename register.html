@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetHesap - Kayıt Ol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { black: '#0A0A0A', dark: '#141414', yellow: '#FBBF24', gray: '#A1A1AA' } } } } }
+    </script>
+</head>
+<body class="bg-brand-black text-white h-screen flex items-center justify-center p-6">
+
+    <div class="w-full max-w-md bg-brand-dark p-10 rounded-[2.5rem] border border-white/5 shadow-2xl">
+        <div class="text-center mb-10">
+            <img src="logo.png" class="w-16 h-16 mx-auto mb-4 object-contain" alt="Logo">
+            <h1 class="text-3xl font-black tracking-tight text-white uppercase">Net<span class="text-brand-yellow">Hesap</span></h1>
+            <p class="text-brand-gray text-sm mt-2 font-medium uppercase tracking-widest">Yeni İşletme Kaydı</p>
+        </div>
+
+        <form id="registerForm" class="space-y-5">
+            <div class="space-y-2">
+                <label class="text-[10px] text-brand-gray uppercase font-bold ml-1 tracking-widest">İşletme Adı</label>
+                <input type="text" id="firmaAdi" required placeholder="Örn: Yiğit Global" 
+                       class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl text-white outline-none focus:border-brand-yellow transition-all">
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-[10px] text-brand-gray uppercase font-bold ml-1 tracking-widest">E-Posta</label>
+                <input type="email" id="email" required placeholder="isim@sirket.com" 
+                       class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl text-white outline-none focus:border-brand-yellow transition-all">
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-[10px] text-brand-gray uppercase font-bold ml-1 tracking-widest">Şifre</label>
+                <input type="password" id="password" required placeholder="••••••••" 
+                       class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl text-white outline-none focus:border-brand-yellow transition-all">
+            </div>
+
+            <button type="submit" class="w-full bg-brand-yellow text-black font-black py-4 rounded-2xl shadow-lg shadow-brand-yellow/10 hover:scale-[1.02] active:scale-95 transition-all mt-4 uppercase tracking-tighter">
+                Ücretsiz Başlat
+            </button>
+        </form>
+
+        <p class="text-center mt-8 text-sm text-brand-gray">
+            Zaten hesabın var mı? <a href="index.html" class="text-brand-yellow font-bold hover:underline">Giriş Yap</a>
+        </p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+
+    <script>
+        const registerForm = document.getElementById('registerForm');
+
+        registerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // Butonu yükleniyor moduna sokalım
+            const btn = e.target.querySelector('button');
+            const originalText = btn.innerText;
+            btn.innerText = "KAYDEDİLİYOR...";
+            btn.disabled = true;
+
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const firmaAdi = document.getElementById('firmaAdi').value;
+
+            // 1. Supabase Kayıt
+            const { data, error } = await _supabase.auth.signUp({
+                email: email,
+                password: password,
+            });
+
+            if (error) {
+                alert("Hata: " + error.message);
+                btn.innerText = originalText;
+                btn.disabled = false;
+                return;
+            }
+
+            // 2. Başarılıysa Firma Tablosuna Ekle
+            if (data.user) {
+                const { error: dbError } = await _supabase
+                    .from('firmalar')
+                    .insert([{ id: data.user.id, firma_adi: firmaAdi }]);
+
+                if (dbError) {
+                    alert("Hesap açıldı ama firma bilgisi kaydedilemedi: " + dbError.message);
+                } else {
+                    alert("Kayıt Başarılı! E-postanızı onayladıktan sonra giriş yapabilirsiniz.");
+                    window.location.href = 'index.html';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

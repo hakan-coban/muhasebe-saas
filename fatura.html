@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetHesap - Fatura Oluştur</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { black: '#0A0A0A', dark: '#141414', yellow: '#FBBF24', gray: '#A1A1AA' } } } } }
+    </script>
+    <style>
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body class="bg-brand-black text-white flex h-screen overflow-hidden">
+
+    <aside class="w-72 bg-brand-dark border-r border-white/5 flex flex-col p-6">
+        <div class="p-4 flex items-center gap-4 border-b border-white/5 mb-8">
+            <img src="logo.png" class="w-12 h-12 object-contain" alt="Logo">
+            <div class="flex flex-col">
+                <span class="font-bold text-lg text-white leading-tight uppercase">Net<span class="text-brand-yellow">Hesap</span></span>
+                <span class="text-brand-yellow text-[10px] font-bold tracking-[0.2em]">FİNANS</span>
+            </div>
+        </div>
+        <nav class="flex-1 space-y-2 text-sm font-medium">
+            <a href="dashboard.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-chart-pie"></i> Kontrol Paneli</a>
+            <a href="muhasebe.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-wallet"></i> Muhasebe</a>
+            <a href="musteriler.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-users"></i> Müşteriler</a>
+            <a href="ayarlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-cog"></i> Firma Ayarları</a>
+            <a href="raporlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-chart-line"></i> Raporlar</a>
+            <a href="fatura.html" class="flex items-center gap-4 p-4 rounded-2xl bg-brand-yellow text-black shadow-lg font-bold"><i class="fas fa-file-invoice-dollar"></i> Fatura</a>
+        </nav>
+        <div class="mt-auto border-t border-white/5 pt-6">
+            <button onclick="cikisYap()" class="w-full flex items-center gap-4 p-4 text-red-400 hover:bg-red-500/10 rounded-2xl transition"><i class="fas fa-sign-out-alt"></i> Güvenli Çıkış</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-y-auto">
+        <header class="p-8 flex justify-between items-center bg-brand-black">
+            <div>
+                <h1 class="text-3xl font-bold">Yeni Fatura</h1>
+                <p class="text-brand-gray mt-1">Müşterilerinize hızlıca profesyonel fatura kesin.</p>
+            </div>
+            <button onclick="faturayiKaydet()" id="kaydetBtn" class="bg-brand-yellow text-black px-10 py-4 rounded-2xl font-black hover:scale-105 transition shadow-xl uppercase tracking-tighter">
+                Faturayı Onayla ve Kaydet
+            </button>
+        </header>
+
+        <section class="p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div class="lg:col-span-2 space-y-8">
+                <div class="bg-brand-dark p-8 rounded-[2rem] border border-white/5 space-y-6">
+                    <h3 class="text-xl font-bold text-brand-yellow">1. Müşteri Bilgileri</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest">Müşteri Seçin</label>
+                            <select id="musteri_select" class="w-full bg-brand-black border border-white/10 p-4 rounded-xl outline-none focus:border-brand-yellow text-white transition">
+                                <option value="">Yükleniyor...</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest">Fatura Tarihi</label>
+                            <input type="date" id="fatura_tarih" class="w-full bg-brand-black border border-white/10 p-4 rounded-xl outline-none focus:border-brand-yellow text-white transition">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-brand-dark p-8 rounded-[2rem] border border-white/5 space-y-6">
+                    <h3 class="text-xl font-bold text-brand-yellow">2. Hizmet / Ürün Detayları</h3>
+                    <div class="space-y-4">
+                        <div class="grid grid-cols-12 gap-4 items-end">
+                            <div class="col-span-6 space-y-2">
+                                <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest">Açıklama</label>
+                                <input type="text" id="islem_aciklama" class="w-full bg-brand-black border border-white/10 p-4 rounded-xl outline-none focus:border-brand-yellow transition" placeholder="Örn: Web Tasarım Hizmeti">
+                            </div>
+                            <div class="col-span-4 space-y-2">
+                                <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest">Birim Tutar (₺)</label>
+                                <input type="number" id="birim_tutar" oninput="hesapla()" class="w-full bg-brand-black border border-white/10 p-4 rounded-xl outline-none focus:border-brand-yellow transition text-right" placeholder="0.00">
+                            </div>
+                            <div class="col-span-2">
+                                <button class="w-full bg-white/5 p-4 rounded-xl text-brand-gray"><i class="fas fa-plus"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-8">
+                <div class="bg-brand-dark p-8 rounded-[2rem] border border-brand-yellow/20 bg-gradient-to-br from-brand-yellow/5 to-transparent h-fit">
+                    <h3 class="text-brand-yellow text-sm font-bold uppercase tracking-widest mb-6 italic">Fatura Özeti</h3>
+                    <div class="space-y-4">
+                        <div class="flex justify-between">
+                            <span class="text-brand-gray">Ara Toplam:</span>
+                            <span id="ara_toplam">₺0,00</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-brand-gray">KDV (%20):</span>
+                            <span id="kdv_tutar">₺0,00</span>
+                        </div>
+                        <div class="pt-4 border-t border-white/10 flex justify-between items-end">
+                            <span class="font-bold">GENEL TOPLAM:</span>
+                            <span id="genel_toplam" class="text-2xl font-black text-brand-yellow">₺0,00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script>
+        // 1. BAŞLATICI: Müşterileri Çek
+        async function init() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (!session) { window.location.href = 'index.html'; return; }
+            
+            // Tarihi bugüne set et
+            document.getElementById('fatura_tarih').valueAsDate = new Date();
+
+            const { data: musteriler, error } = await _supabase
+                .from('musteriler')
+                .select('id, ad_soyad')
+                .eq('firma_id', session.user.id);
+
+            const select = document.getElementById('musteri_select');
+            select.innerHTML = '<option value="">Müşteri Seçiniz...</option>';
+            if (musteriler) {
+                musteriler.forEach(m => {
+                    select.innerHTML += `<option value="${m.id}">${m.ad_soyad}</option>`;
+                });
+            }
+        }
+
+        // 2. CANLI HESAPLAMA
+        function hesapla() {
+            const birim = parseFloat(document.getElementById('birim_tutar').value) || 0;
+            const kdv = birim * 0.20;
+            const toplam = birim + kdv;
+
+            document.getElementById('ara_toplam').innerText = '₺' + birim.toLocaleString('tr-TR', {minimumFractionDigits: 2});
+            document.getElementById('kdv_tutar').innerText = '₺' + kdv.toLocaleString('tr-TR', {minimumFractionDigits: 2});
+            document.getElementById('genel_toplam').innerText = '₺' + toplam.toLocaleString('tr-TR', {minimumFractionDigits: 2});
+            
+            return toplam;
+        }
+
+        // 3. FATURAYI KAYDET (ÇİFT YÖNLÜ İŞLEM)
+        async function faturayiKaydet() {
+            const btn = document.getElementById('kaydetBtn');
+            const musteriId = document.getElementById('musteri_select').value;
+            const aciklama = document.getElementById('islem_aciklama').value;
+            const toplamTutar = hesapla();
+
+            if (!musteriId || !aciklama || toplamTutar <= 0) {
+                alert("Lütfen müşteri seçin ve hizmet detaylarını girin.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerText = "İŞLENİYOR...";
+
+            try {
+                const { data: { user } } = await _supabase.auth.getUser();
+
+                // ADIM A: Muhasebe'ye Gelir Olarak Ekle
+                const { error: islemHata } = await _supabase
+                    .from('islemler')
+                    .insert([{
+                        firma_id: user.id,
+                        islem_adi: "Fatura: " + aciklama,
+                        tutar: toplamTutar,
+                        tip: 'gelir',
+                        kategori: 'Satış/Fatura',
+                        tarih: new Date().toISOString()
+                    }]);
+
+                if (islemHata) throw islemHata;
+
+                // ADIM B: Müşteri Bakiyesini Güncelle (Müşterinin borcuna ekle)
+                // Not: Mevcut bakiyeyi alıp üzerine ekliyoruz
+                const { data: musteriVerisi } = await _supabase
+                    .from('musteriler')
+                    .select('bakiye')
+                    .eq('id', musteriId)
+                    .single();
+
+                const yeniBakiye = (parseFloat(musteriVerisi.bakiye) || 0) + toplamTutar;
+
+                const { error: bakiyeHata } = await _supabase
+                    .from('musteriler')
+                    .update({ bakiye: yeniBakiye })
+                    .eq('id', musteriId);
+
+                if (bakiyeHata) throw bakiyeHata;
+
+                alert("Fatura başarıyla oluşturuldu, muhasebe kaydı ve müşteri bakiyesi güncellendi!");
+                window.location.href = 'muhasebe.html';
+
+            } catch (err) {
+                alert("Hata: " + err.message);
+                btn.disabled = false;
+                btn.innerText = "FATURAYI ONAYLA VE KAYDET";
+            }
+        }
+
+        async function cikisYap() {
+            await _supabase.auth.signOut();
+            window.location.href = 'index.html';
+        }
+
+        init();
+    </script>
+</body>
+</html>

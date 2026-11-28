@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetHesap - Detaylı Analiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { black: '#0A0A0A', dark: '#141414', yellow: '#FBBF24', gray: '#A1A1AA' } } } } }
+    </script>
+</head>
+<body class="bg-brand-black text-white flex h-screen overflow-hidden">
+
+    <aside class="w-72 bg-brand-dark border-r border-white/5 flex flex-col p-6">
+        <div class="p-4 flex items-center gap-4 border-b border-white/5 mb-8">
+            <img src="logo.png" class="w-12 h-12 object-contain" alt="Logo">
+            <div class="flex flex-col">
+                <span class="font-bold text-lg text-white leading-tight uppercase">Net<span class="text-brand-yellow">Hesap</span></span>
+                <span class="text-brand-yellow text-[10px] font-bold tracking-[0.2em]">FİNANS</span>
+            </div>
+        </div>
+        <nav class="flex-1 space-y-2 text-sm font-medium">
+            <a href="dashboard.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-chart-pie"></i> Kontrol Paneli</a>
+            <a href="muhasebe.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-wallet"></i> Muhasebe</a>
+            <a href="musteriler.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-users"></i> Müşteriler</a>
+            <a href="ayarlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-cog"></i> Firma Ayarları</a>
+            <a href="raporlar.html" class="flex items-center gap-4 p-4 rounded-2xl bg-brand-yellow text-black shadow-lg font-bold"><i class="fas fa-chart-line"></i> Raporlar</a>
+            <a href="fatura.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-file-invoice-dollar"></i> Fatura</a>
+        </nav>
+        <div class="mt-auto pt-6 border-t border-white/5">
+            <button onclick="cikisYap()" class="w-full flex items-center gap-4 p-4 text-red-400 hover:bg-red-500/10 rounded-2xl transition"><i class="fas fa-sign-out-alt"></i> Güvenli Çıkış</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-y-auto">
+        <header class="p-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-bold uppercase tracking-tighter">Finansal Analitik</h1>
+                <p class="text-brand-gray mt-1 font-medium">İşletmenizin geleceğini verilerle planlayın.</p>
+            </div>
+            <div class="bg-brand-dark p-1 rounded-xl border border-white/5">
+                <button onclick="window.print()" class="px-4 py-2 text-xs font-bold uppercase tracking-widest text-brand-gray hover:text-white transition">Raporu İndir (PDF)</button>
+            </div>
+        </header>
+
+        <section class="px-8 grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-brand-dark p-6 rounded-3xl border border-white/5">
+                <span class="text-[10px] text-brand-gray uppercase font-bold tracking-widest">En Yüksek Gelir</span>
+                <p id="top-income" class="text-xl font-bold mt-1 text-green-400">₺0</p>
+            </div>
+            <div class="bg-brand-dark p-6 rounded-3xl border border-white/5">
+                <span class="text-[10px] text-brand-gray uppercase font-bold tracking-widest">En Büyük Gider</span>
+                <p id="top-expense" class="text-xl font-bold mt-1 text-red-400">₺0</p>
+            </div>
+            <div class="bg-brand-dark p-6 rounded-3xl border border-white/5">
+                <span class="text-[10px] text-brand-gray uppercase font-bold tracking-widest">İşlem Hacmi</span>
+                <p id="total-ops" class="text-xl font-bold mt-1">0 Adet</p>
+            </div>
+            <div class="bg-brand-dark p-6 rounded-3xl border border-brand-yellow/20">
+                <span class="text-[10px] text-brand-yellow uppercase font-bold tracking-widest">Karlılık Oranı</span>
+                <p id="margin" class="text-xl font-bold mt-1">%0</p>
+            </div>
+        </section>
+
+        <section class="px-8 pb-8 grid grid-cols-1 xl:grid-cols-2 gap-8">
+            <div class="xl:col-span-2 bg-brand-dark p-8 rounded-[2.5rem] border border-white/5">
+                <h3 class="font-bold text-xl mb-6">Gelir / Gider Zaman Çizelgesi</h3>
+                <div class="h-[300px]">
+                    <canvas id="mainTrendChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-brand-dark p-8 rounded-[2.5rem] border border-white/5">
+                <h3 class="font-bold text-xl mb-6">Gider Kategorileri</h3>
+                <div class="h-[300px]">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-brand-dark p-8 rounded-[2.5rem] border border-white/5 flex flex-col items-center justify-center text-center">
+                <div id="no-data" class="hidden text-brand-gray uppercase tracking-widest text-xs font-bold">Veri Bekleniyor...</div>
+                <h3 class="font-bold text-xl mb-6 w-full text-left">Nakit Akışı Dengesi</h3>
+                <div class="h-[300px] w-full">
+                    <canvas id="cashFlowChart"></canvas>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script>
+        async function initRaporlar() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (!session) { window.location.href = 'index.html'; return; }
+
+            const { data: islemler } = await _supabase
+                .from('islemler')
+                .select('*')
+                .eq('firma_id', session.user.id)
+                .order('tarih', { ascending: true });
+
+            if (islemler && islemler.length > 0) {
+                renderStats(islemler);
+                renderTrendChart(islemler);
+                renderCategoryChart(islemler);
+                renderCashFlowChart(islemler);
+            }
+        }
+
+        function renderStats(data) {
+            let maxIn = 0, maxOut = 0, gTotal = 0, eTotal = 0;
+            data.forEach(i => {
+                const t = parseFloat(i.tutar);
+                if (t > 0) { if(t > maxIn) maxIn = t; gTotal += t; }
+                else { if(Math.abs(t) > maxOut) maxOut = Math.abs(t); eTotal += Math.abs(t); }
+            });
+            document.getElementById('top-income').innerText = '₺' + maxIn.toLocaleString('tr-TR');
+            document.getElementById('top-expense').innerText = '₺' + maxOut.toLocaleString('tr-TR');
+            document.getElementById('total-ops').innerText = data.length + ' İşlem';
+            const margin = gTotal > 0 ? ((gTotal - eTotal) / gTotal * 100).toFixed(1) : 0;
+            document.getElementById('margin').innerText = '%' + margin;
+        }
+
+        function renderTrendChart(data) {
+            const ctx = document.getElementById('mainTrendChart').getContext('2d');
+            // Tarihleri aylara gruplayabiliriz ama şimdilik işlem sırasıyla gösterelim
+            const labels = data.map(i => new Date(i.tarih).toLocaleDateString('tr-TR', {day:'2-digit', month:'short'}));
+            const incomes = data.map(i => parseFloat(i.tutar) > 0 ? parseFloat(i.tutar) : 0);
+            const expenses = data.map(i => parseFloat(i.tutar) < 0 ? Math.abs(parseFloat(i.tutar)) : 0);
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Gelir', data: incomes, borderColor: '#FBBF24', tension: 0.4, fill: true, backgroundColor: 'rgba(251, 191, 36, 0.05)' },
+                        { label: 'Gider', data: expenses, borderColor: '#EF4444', tension: 0.4 }
+                    ]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { labels: { color: '#A1A1AA' } } }, scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#666' } }, x: { grid: { display: false }, ticks: { color: '#666' } } } }
+            });
+        }
+
+        function renderCategoryChart(data) {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            const categories = {};
+            data.filter(i => i.tip === 'gider').forEach(i => {
+                const k = i.kategori || 'Genel';
+                categories[k] = (categories[k] || 0) + Math.abs(parseFloat(i.tutar));
+            });
+
+            new Chart(ctx, {
+                type: 'polarArea',
+                data: {
+                    labels: Object.keys(categories),
+                    datasets: [{ data: Object.values(categories), backgroundColor: ['rgba(251, 191, 36, 0.5)', 'rgba(239, 68, 68, 0.5)', 'rgba(59, 130, 246, 0.5)', 'rgba(16, 185, 129, 0.5)'] }]
+                },
+                options: { maintainAspectRatio: false, scales: { r: { grid: { color: 'rgba(255,255,255,0.05)' }, angleLines: { color: 'rgba(255,255,255,0.05)' }, ticks: { display: false } } }, plugins: { legend: { position: 'bottom', labels: { color: '#A1A1AA' } } } }
+            });
+        }
+
+        function renderCashFlowChart(data) {
+            const ctx = document.getElementById('cashFlowChart').getContext('2d');
+            let g = 0, e = 0;
+            data.forEach(i => { if(parseFloat(i.tutar) > 0) g += parseFloat(i.tutar); else e += Math.abs(parseFloat(i.tutar)); });
+
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Gelir', 'Gider'],
+                    datasets: [{ data: [g, e], backgroundColor: ['#FBBF24', '#1F1F1F'], borderWidth: 0, cutout: '80%' }]
+                },
+                options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#A1A1AA' } } } }
+            });
+        }
+
+        async function cikisYap() { await _supabase.auth.signOut(); window.location.href = 'index.html'; }
+        initRaporlar();
+    </script>
+</body>
+</html>

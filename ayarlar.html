@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetHesap - Firma Ayarları</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { black: '#0A0A0A', dark: '#141414', yellow: '#FBBF24', gray: '#A1A1AA' } } } } }
+    </script>
+</head>
+<body class="bg-brand-black text-white flex h-screen overflow-hidden">
+
+    <aside class="w-72 bg-brand-dark border-r border-white/5 flex flex-col p-6">
+        <div class="p-4 flex items-center gap-4 border-b border-white/5 mb-8">
+            <img src="logo.png" class="w-12 h-12 object-contain" alt="Logo">
+            <div class="flex flex-col">
+                <span class="font-bold text-lg text-white leading-tight uppercase">Net<span class="text-brand-yellow">Hesap</span></span>
+                <span class="text-brand-yellow text-[10px] font-bold tracking-[0.2em]">FİNANS</span>
+            </div>
+        </div>
+        <nav class="flex-1 space-y-2 text-sm font-medium">
+            <a href="dashboard.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-chart-pie"></i> Kontrol Paneli</a>
+            <a href="muhasebe.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-wallet"></i> Muhasebe</a>
+            <a href="musteriler.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-users"></i> Müşteriler</a>
+            <a href="ayarlar.html" class="flex items-center gap-4 p-4 rounded-2xl bg-brand-yellow text-black shadow-lg font-bold"><i class="fas fa-cog"></i> Firma Ayarları</a>
+            <a href="raporlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-chart-line"></i> Raporlar</a>
+            <a href="fatura.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-file-invoice-dollar"></i> Fatura</a>
+        </nav>
+        <div class="mt-auto border-t border-white/5 pt-6">
+            <button onclick="cikisYap()" class="w-full flex items-center gap-4 p-4 text-red-400 hover:bg-red-500/10 rounded-2xl transition"><i class="fas fa-sign-out-alt"></i> Güvenli Çıkış</button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-y-auto">
+        <header class="p-8 bg-brand-black">
+            <h1 class="text-3xl font-bold">Firma Ayarları</h1>
+            <p class="text-brand-gray mt-1">İşletme kimliğinizi ve fatura bilgilerinizi güncelleyin.</p>
+        </header>
+
+        <section class="p-8 max-w-4xl">
+            <div class="bg-brand-dark p-10 rounded-[2.5rem] border border-white/5 space-y-10">
+                
+                <div class="space-y-6">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-10 h-10 bg-brand-yellow/10 rounded-xl flex items-center justify-center text-brand-yellow"><i class="fas fa-building"></i></div>
+                        <h3 class="text-xl font-bold uppercase tracking-tighter">Resmi Kimlik Bilgileri</h3>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest ml-1">İşletme Adı</label>
+                            <input type="text" id="f_ad" class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl outline-none focus:border-brand-yellow transition" placeholder="Örn: Yiğit Global Ltd.">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest ml-1">E-Posta Adresi</label>
+                            <input type="email" id="f_email" class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl outline-none focus:border-brand-yellow transition" placeholder="iletisim@firma.com">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest ml-1">Vergi Dairesi</label>
+                            <input type="text" id="f_vd" class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl outline-none focus:border-brand-yellow transition" placeholder="Örn: Zincirlikuyu V.D.">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest ml-1">Vergi Numarası</label>
+                            <input type="text" id="f_vn" class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl outline-none focus:border-brand-yellow transition" placeholder="10 Haneli Vergi No">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-6 pt-10 border-t border-white/5">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-10 h-10 bg-brand-yellow/10 rounded-xl flex items-center justify-center text-brand-yellow"><i class="fas fa-map-marker-alt"></i></div>
+                        <h3 class="text-xl font-bold uppercase tracking-tighter">İletişim ve Adres</h3>
+                    </div>
+                    <div class="space-y-2">
+                        <label class="text-[10px] text-brand-gray uppercase font-bold tracking-widest ml-1">Resmi Adres</label>
+                        <textarea id="f_adres" rows="3" class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl outline-none focus:border-brand-yellow transition resize-none" placeholder="Mahalle, Sokak, No, İlçe/İl"></textarea>
+                    </div>
+                </div>
+
+                <div class="pt-6">
+                    <button onclick="ayarlariKaydet()" id="saveBtn" class="w-full bg-brand-yellow text-black font-black py-5 rounded-2xl shadow-xl shadow-brand-yellow/10 hover:scale-[1.01] active:scale-95 transition-all uppercase tracking-tighter text-lg">
+                        Değişiklikleri Veritabanına İşle
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script>
+        async function initAyarlar() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (!session) { window.location.href = 'index.html'; return; }
+
+            // Mevcut firma bilgilerini çek
+            const { data: firma, error } = await _supabase
+                .from('firmalar')
+                .select('*')
+                .eq('id', session.user.id)
+                .single();
+
+            if (firma) {
+                document.getElementById('f_ad').value = firma.firma_adi || '';
+                document.getElementById('f_email').value = firma.email || '';
+                document.getElementById('f_vd').value = firma.vergi_dairesi || '';
+                document.getElementById('f_vn').value = firma.vergi_no || '';
+                document.getElementById('f_adres').value = firma.adres || '';
+            }
+        }
+
+        async function ayarlariKaydet() {
+            const btn = document.getElementById('saveBtn');
+            btn.innerText = "GÜNCELLENİYOR...";
+            btn.disabled = true;
+
+            const { data: { user } } = await _supabase.auth.getUser();
+
+            const updates = {
+                id: user.id,
+                firma_adi: document.getElementById('f_ad').value,
+                email: document.getElementById('f_email').value,
+                vergi_dairesi: document.getElementById('f_vd').value,
+                vergi_no: document.getElementById('f_vn').value,
+                adres: document.getElementById('f_adres').value,
+                updated_at: new Date()
+            };
+
+            const { error } = await _supabase
+                .from('firmalar')
+                .upsert(updates);
+
+            if (error) {
+                alert("Hata: " + error.message);
+                btn.innerText = "DEĞİŞİKLİKLERİ KAYDET";
+                btn.disabled = false;
+            } else {
+                alert("Firma bilgileri başarıyla güncellendi!");
+                btn.innerText = "DEĞİŞİKLİKLERİ KAYDET";
+                btn.disabled = false;
+            }
+        }
+
+        async function cikisYap() {
+            await _supabase.auth.signOut();
+            window.location.href = 'index.html';
+        }
+
+        initAyarlar();
+    </script>
+</body>
+</html>

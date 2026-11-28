@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetHesap - Finansal Akış & Arşiv</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { black: '#0A0A0A', dark: '#141414', yellow: '#FBBF24', gray: '#A1A1AA' } } } } }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0A0A0A; }
+        ::-webkit-scrollbar-thumb { background: #1E1E1E; border-radius: 10px; }
+        body { background-color: #0A0A0A; color: white; font-family: 'Inter', sans-serif; }
+        .filter-active { background-color: #FBBF24 !important; color: black !important; }
+        input[type="file"]::file-selector-button {
+            background: #FBBF24; color: black; border: none; padding: 8px 16px; 
+            border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 10px;
+        }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <aside class="hidden lg:flex w-72 bg-brand-dark border-r border-white/5 flex-col p-6">
+        <div class="p-4 flex items-center gap-4 border-b border-white/5 mb-8">
+            <img src="logo.png" class="w-12 h-12 object-contain" alt="Logo">
+            <div class="flex flex-col">
+                <span class="font-bold text-lg text-white uppercase leading-tight">Net<span class="text-brand-yellow">Hesap</span></span>
+                <span class="text-brand-yellow text-[10px] font-bold tracking-[0.2em]">DİJİTAL ARŞİV</span>
+            </div>
+        </div>
+        <nav class="flex-1 space-y-2 text-sm font-medium">
+            <a href="dashboard.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 transition"><i class="fas fa-chart-pie"></i> Kontrol Paneli</a>
+            <a href="muhasebe.html" class="flex items-center gap-4 p-4 rounded-2xl bg-brand-yellow text-black shadow-lg font-bold"><i class="fas fa-wallet"></i> Muhasebe</a>
+            <a href="musteriler.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 transition"><i class="fas fa-users"></i> Müşteriler</a>
+            <a href="ayarlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 transition"><i class="fas fa-cog"></i> Ayarlar</a>
+            <a href="raporlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 transition"><i class="fas fa-chart-line"></i> Raporlar</a>
+            <a href="fatura.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 transition"><i class="fas fa-file-invoice-dollar"></i> Fatura</a>
+        </nav>
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-hidden">
+        <header class="p-6 md:p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 bg-brand-black border-b border-white/5">
+            <div class="flex items-center gap-5">
+                <div class="w-16 h-16 bg-brand-yellow/10 rounded-3xl flex items-center justify-center text-brand-yellow border border-brand-yellow/20"><i class="fas fa-file-invoice text-2xl"></i></div>
+                <div>
+                    <h1 class="text-3xl md:text-4xl font-extrabold uppercase tracking-tighter italic">Finansal <span class="text-brand-yellow">Akış</span></h1>
+                    <p class="text-brand-gray text-sm mt-1 font-medium italic">Belgeli kayıt tutma sistemi aktif.</p>
+                </div>
+            </div>
+            <button onclick="document.getElementById('modal').classList.remove('hidden')" class="bg-brand-yellow text-black px-10 py-5 rounded-2xl font-black hover:scale-105 transition shadow-2xl uppercase tracking-tighter text-sm">+ Yeni Kayıt & Belge</button>
+        </header>
+
+        <section class="px-8 mt-6 mb-4 flex flex-col md:flex-row gap-4">
+            <div class="flex bg-brand-dark p-1 rounded-2xl border border-white/5 w-fit">
+                <button onclick="filtreUygula('hepsi', this)" class="filter-btn filter-active px-6 py-2 rounded-xl text-[10px] font-bold uppercase transition">Hepsi</button>
+                <button onclick="filtreUygula('gelir', this)" class="filter-btn px-6 py-2 rounded-xl text-[10px] font-bold text-brand-gray transition">Gelirler</button>
+                <button onclick="filtreUygula('gider', this)" class="filter-btn px-6 py-2 rounded-xl text-[10px] font-bold text-brand-gray transition">Giderler</button>
+            </div>
+        </section>
+
+        <div class="px-8 flex-1 overflow-auto pb-8">
+            <div class="bg-brand-dark rounded-[2rem] border border-white/5 overflow-hidden shadow-2xl">
+                <table class="w-full text-left min-w-[700px]">
+                    <thead class="bg-white/5 text-brand-gray text-[10px] uppercase font-bold">
+                        <tr>
+                            <th class="p-6">İşlem ve Belge</th>
+                            <th class="p-6">Vade</th>
+                            <th class="p-6 text-center">Durum</th>
+                            <th class="p-6 text-right">Tutar</th>
+                            <th class="p-6 text-center">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="islemTablosu" class="divide-y divide-white/5 text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <div id="modal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="bg-brand-dark p-8 rounded-[2.5rem] border border-white/10 w-full max-w-sm">
+            <h3 class="text-2xl font-bold mb-6 text-brand-yellow uppercase tracking-tighter">Yeni Kayıt</h3>
+            <div class="space-y-4">
+                <input type="text" id="is_ad" class="w-full bg-brand-black border border-white/10 p-4 rounded-xl text-white outline-none focus:border-brand-yellow" placeholder="İşlem Adı">
+                <input type="number" id="is_tutar" class="w-full bg-brand-black border border-white/10 p-4 rounded-xl text-white outline-none focus:border-brand-yellow" placeholder="Tutar (Gider için -)">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="date" id="is_vade" class="bg-brand-black border border-white/10 p-4 rounded-xl text-white text-xs outline-none">
+                    <div class="flex items-center bg-brand-black border border-white/10 rounded-xl p-2">
+                        <input type="file" id="is_dosya" class="w-full text-[10px] text-brand-gray">
+                    </div>
+                </div>
+                <button onclick="yeniKayıtEkle()" id="kaydetBtn" class="w-full bg-brand-yellow text-black font-black py-5 rounded-xl shadow-lg mt-4 uppercase tracking-tighter">Kaydet ve Yükle</button>
+                <button onclick="document.getElementById('modal').classList.add('hidden')" class="w-full text-brand-gray text-[10px] font-bold uppercase mt-2 tracking-widest">İptal</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        async function init() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (!session) { window.location.href = 'index.html'; return; }
+            getIslemler(session.user.id);
+        }
+
+        async function getIslemler(userId) {
+            const { data: islemler } = await _supabase.from('islemler').select('*').eq('firma_id', userId).order('tarih', { ascending: false });
+            const tablo = document.getElementById('islemTablosu');
+            tablo.innerHTML = '';
+            islemler.forEach(islem => {
+                const t = parseFloat(islem.tutar);
+                const belgeIkon = islem.dosya_url ? `<a href="${islem.dosya_url}" target="_blank" class="ml-2 text-brand-yellow hover:scale-110 transition inline-block"><i class="fas fa-paperclip"></i></a>` : '';
+                tablo.innerHTML += `
+                    <tr class="hover:bg-white/[0.02] transition group" data-tip="${t >= 0 ? 'gelir' : 'gider'}">
+                        <td class="p-6 font-bold flex items-center">${islem.islem_adi} ${belgeIkon}</td>
+                        <td class="p-6 text-xs text-brand-gray uppercase font-bold">${islem.vade_tarihi || '---'}</td>
+                        <td class="p-6 text-center"><i class="fas ${t >= 0 ? 'fa-arrow-up text-green-400' : 'fa-arrow-down text-red-400'}"></i></td>
+                        <td class="p-6 text-right font-black ${t >= 0 ? 'text-green-400' : 'text-red-400'}">₺${t.toLocaleString('tr-TR')}</td>
+                        <td class="p-6 text-center"><button onclick="islemSil('${islem.id}')" class="text-brand-gray hover:text-red-500 opacity-0 group-hover:opacity-100 transition"><i class="fas fa-trash-alt"></i></button></td>
+                    </tr>`;
+            });
+        }
+
+        async function yeniKayıtEkle() {
+            const btn = document.getElementById('kaydetBtn');
+            const file = document.getElementById('is_dosya').files[0];
+            let fileUrl = null;
+
+            btn.disabled = true; btn.innerText = "YÜKLENİYOR...";
+
+            if (file) {
+                const fileName = `${Date.now()}_${file.name}`;
+                const { error: uploadError } = await _supabase.storage.from('belgeler').upload(fileName, file);
+                if (!uploadError) {
+                    const { data } = _supabase.storage.from('belgeler').getPublicUrl(fileName);
+                    fileUrl = data.publicUrl;
+                }
+            }
+
+            const { data: { user } } = await _supabase.auth.getUser();
+            const { error } = await _supabase.from('islemler').insert([{
+                firma_id: user.id, islem_adi: document.getElementById('is_ad').value,
+                tutar: parseFloat(document.getElementById('is_tutar').value),
+                tip: parseFloat(document.getElementById('is_tutar').value) >= 0 ? 'gelir' : 'gider',
+                vade_tarihi: document.getElementById('is_vade').value || null,
+                dosya_url: fileUrl, tarih: new Date().toISOString()
+            }]);
+
+            if (!error) location.reload();
+            btn.disabled = false; btn.innerText = "KAYDET VE YÜKLE";
+        }
+
+        function filtreUygula(tip, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('filter-active'));
+            btn.classList.add('filter-active');
+            document.querySelectorAll('#islemTablosu tr').forEach(row => {
+                row.style.display = (tip === 'hepsi' || row.getAttribute('data-tip') === tip) ? '' : 'none';
+            });
+        }
+
+        async function islemSil(id) { if(confirm("Silmek istediğinize emin misiniz?")) { await _supabase.from('islemler').delete().eq('id', id); init(); } }
+        async function cikisYap() { await _supabase.auth.signOut(); window.location.href = 'index.html'; }
+        init();
+    </script>
+</body>
+</html>

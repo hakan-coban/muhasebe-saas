@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetHesap - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { black: '#0A0A0A', dark: '#141414', yellow: '#FBBF24', gray: '#A1A1AA' } } } } }
+    </script>
+</head>
+<body class="bg-brand-black text-white flex h-screen overflow-hidden font-sans">
+
+    <aside class="w-72 bg-brand-dark border-r border-white/5 flex flex-col p-6">
+        <div class="p-4 flex items-center gap-4 border-b border-white/5 mb-8">
+            <img src="logo.png" class="w-12 h-12 object-contain" alt="Logo">
+            <div class="flex flex-col"><span class="font-bold text-lg text-white uppercase">Net<span class="text-brand-yellow">Hesap</span></span><span class="text-brand-yellow text-[10px] font-bold">FİNANS</span></div>
+        </div>
+        <nav class="flex-1 space-y-2 text-sm font-medium">
+            <a href="dashboard.html" class="flex items-center gap-4 p-4 rounded-2xl bg-brand-yellow text-black shadow-lg font-bold"><i class="fas fa-chart-pie"></i> Kontrol Paneli</a>
+            <a href="muhasebe.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-wallet"></i> Muhasebe</a>
+            <a href="musteriler.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-users"></i> Müşteriler</a>
+            <a href="ayarlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-cog"></i> Firma Ayarları</a>
+            <a href="raporlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-chart-line"></i> Raporlar</a>
+            <a href="fatura.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-file-invoice-dollar"></i> Fatura</a>
+        </nav>
+        <div class="mt-auto border-t border-white/5 pt-6"><button onclick="cikisYap()" class="w-full flex items-center gap-4 p-4 text-red-400 hover:bg-red-500/10 rounded-2xl transition"><i class="fas fa-sign-out-alt"></i> Güvenli Çıkış</button></div>
+    </aside>
+
+    <main class="flex-1 flex flex-col overflow-y-auto">
+        <header class="p-8 flex justify-between items-center">
+            <div><h1 id="welcome-msg" class="text-3xl font-bold italic uppercase tracking-tighter">Genel Bakış</h1><p class="text-brand-gray mt-1">İşletmenizin bugünkü özeti.</p></div>
+        </header>
+
+        <section id="alert-panel" class="hidden px-8 mb-4">
+            <div class="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-red-500/20 rounded-2xl flex items-center justify-center text-red-500 animate-pulse"><i class="fas fa-bell"></i></div>
+                    <div><h4 class="font-bold text-red-400 uppercase tracking-tighter">Vade Hatırlatması</h4><p id="alert-msg" class="text-sm text-brand-gray">Vadesi gelen ödemeleriniz var.</p></div>
+                </div>
+                <a href="muhasebe.html" class="bg-red-500 text-white px-6 py-3 rounded-xl font-bold text-xs uppercase transition hover:scale-105">Kontrol Et</a>
+            </div>
+        </section>
+
+        <section class="p-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="bg-brand-dark p-8 rounded-[2rem] border border-brand-yellow/20"><h3 class="text-brand-gray text-xs font-bold uppercase tracking-widest">Kasa</h3><p id="kasa-text" class="text-4xl font-black mt-2">₺0,00</p></div>
+            <div class="bg-brand-dark p-8 rounded-[2rem] border border-white/5"><h3 class="text-green-400 text-xs font-bold uppercase tracking-widest">Tahsilat</h3><p id="gelir-text" class="text-3xl font-bold mt-2 text-white">₺0,00</p></div>
+            <div class="bg-brand-dark p-8 rounded-[2rem] border border-white/5"><h3 class="text-red-400 text-xs font-bold uppercase tracking-widest">Ödeme</h3><p id="gider-text" class="text-3xl font-bold mt-2 text-white">₺0,00</p></div>
+        </section>
+
+        <section class="px-8 pb-8 grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-brand-dark p-8 rounded-[2.5rem] border border-white/5">
+                <h3 class="font-bold text-xl mb-6 italic uppercase tracking-tighter">Son Hareketler</h3>
+                <div id="recent-list" class="space-y-4"></div>
+            </div>
+            <div class="bg-brand-dark p-8 rounded-[2.5rem] border border-white/5">
+                <h3 class="font-bold text-xl mb-6 italic uppercase tracking-tighter">En Yüksek Bakiyeler</h3>
+                <div id="customer-summary" class="space-y-4"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script>
+        async function initDashboard() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (!session) { window.location.href = 'index.html'; return; }
+
+            const { data: islemler } = await _supabase.from('islemler').select('*').eq('firma_id', session.user.id).order('tarih', { ascending: false });
+            const { data: musteriler } = await _supabase.from('musteriler').select('*').eq('firma_id', session.user.id).order('bakiye', { ascending: false }).limit(4);
+
+            if (islemler) {
+                let gelirlar = 0, giderler = 0;
+                const bugun = new Date().toISOString().split('T')[0];
+                const kritik = islemler.filter(i => i.vade_tarihi && i.vade_tarihi <= bugun);
+
+                if (kritik.length > 0) {
+                    document.getElementById('alert-panel').classList.remove('hidden');
+                    document.getElementById('alert-msg').innerText = `${kritik.length} adet ödemenin vadesi geldi veya geçti.`;
+                }
+
+                const list = document.getElementById('recent-list');
+                list.innerHTML = '';
+                islemler.forEach((islem, index) => {
+                    const t = parseFloat(islem.tutar);
+                    if (islem.tip === 'gelir') gelirlar += t; else giderler += Math.abs(t);
+                    if (index < 5) {
+                        list.innerHTML += `<div class="flex justify-between items-center p-4 bg-brand-black/40 rounded-2xl border border-white/5"><div><p class="text-sm font-bold">${islem.islem_adi}</p><p class="text-[10px] text-brand-gray">${new Date(islem.tarih).toLocaleDateString('tr-TR')}</p></div><span class="font-bold ${t >= 0 ? 'text-green-400' : 'text-red-400'}">${t >= 0 ? '+' : ''}₺${t.toLocaleString('tr-TR')}</span></div>`;
+                    }
+                });
+                document.getElementById('gelir-text').innerText = '₺' + gelirlar.toLocaleString('tr-TR');
+                document.getElementById('gider-text').innerText = '₺' + giderler.toLocaleString('tr-TR');
+                document.getElementById('kasa-text').innerText = '₺' + (gelirlar - giderler).toLocaleString('tr-TR');
+            }
+
+            if (musteriler) {
+                const cList = document.getElementById('customer-summary');
+                cList.innerHTML = '';
+                musteriler.forEach(m => {
+                    cList.innerHTML += `<div class="flex justify-between items-center"><span class="text-brand-gray text-sm font-medium">${m.ad_soyad}</span><span class="font-bold text-white text-sm">₺${parseFloat(m.bakiye).toLocaleString('tr-TR')}</span></div><div class="w-full bg-white/5 h-1 rounded-full overflow-hidden mb-2"><div class="bg-brand-yellow h-full" style="width: ${Math.min(100, (m.bakiye/10000)*100)}%"></div></div>`;
+                });
+            }
+        }
+        async function cikisYap() { await _supabase.auth.signOut(); window.location.href = 'index.html'; }
+        initDashboard();
+    </script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NetHesap - Müşteri Yönetimi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        tailwind.config = { theme: { extend: { colors: { brand: { black: '#0A0A0A', dark: '#141414', yellow: '#FBBF24', gray: '#A1A1AA' } } } } }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #0A0A0A; }
+        ::-webkit-scrollbar-thumb { background: #1E1E1E; border-radius: 10px; }
+        body { background-color: #0A0A0A; color: white; font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <aside class="w-72 bg-brand-dark border-r border-white/5 flex flex-col p-6">
+        <div class="p-4 flex items-center gap-4 border-b border-white/5 mb-8">
+            <img src="logo.png" class="w-12 h-12 object-contain" alt="Logo">
+            <div class="flex flex-col">
+                <span class="font-bold text-lg text-white leading-tight uppercase">Net<span class="text-brand-yellow">Hesap</span></span>
+                <span class="text-brand-yellow text-[10px] font-bold tracking-[0.2em]">FİNANS</span>
+            </div>
+        </div>
+        <nav class="flex-1 space-y-2 text-sm font-medium">
+            <a href="dashboard.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-chart-pie"></i> Kontrol Paneli</a>
+            <a href="muhasebe.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-wallet"></i> Muhasebe</a>
+            <a href="musteriler.html" class="flex items-center gap-4 p-4 rounded-2xl bg-brand-yellow text-black shadow-lg shadow-brand-yellow/10 font-bold"><i class="fas fa-users"></i> Müşteriler</a>
+            <a href="ayarlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-cog"></i> Firma Ayarları</a>
+            <a href="raporlar.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-chart-line"></i> Raporlar</a>
+            <a href="fatura.html" class="flex items-center gap-4 p-4 rounded-2xl text-brand-gray hover:bg-white/5 hover:text-white transition"><i class="fas fa-file-invoice-dollar"></i> Fatura</a>
+        </nav>
+        <div class="mt-auto border-t border-white/5 pt-6">
+            <button onclick="cikisYap()" class="w-full flex items-center gap-4 p-4 text-red-400 hover:bg-red-500/10 rounded-2xl transition"><i class="fas fa-sign-out-alt"></i> Güvenli Çıkış</button>
+        </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col overflow-hidden">
+        <header class="p-8 flex justify-between items-center bg-brand-black">
+            <div>
+                <h1 class="text-3xl font-bold uppercase tracking-tighter italic">Müşteri Portföyü</h1>
+                <p class="text-brand-gray mt-1 font-medium">Toplam <span id="customer-count" class="text-brand-yellow">0</span> aktif bağlantı.</p>
+            </div>
+            <button onclick="document.getElementById('m-modal').classList.remove('hidden')" class="bg-brand-yellow text-black px-8 py-4 rounded-2xl font-black hover:scale-105 transition shadow-xl uppercase tracking-tighter text-sm">
+                <i class="fas fa-user-plus mr-2"></i> Yeni Müşteri
+            </button>
+        </header>
+
+        <section class="px-8 mb-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-brand-dark/50 p-5 rounded-3xl border border-white/5 flex items-center gap-5">
+                <div class="w-12 h-12 bg-green-500/10 rounded-2xl flex items-center justify-center text-green-500"><i class="fas fa-hand-holding-dollar text-xl"></i></div>
+                <div>
+                    <p class="text-[10px] text-brand-gray uppercase font-bold tracking-widest">Toplam Alacak</p>
+                    <p id="total-receivable" class="text-xl font-bold">₺0,00</p>
+                </div>
+            </div>
+            <div class="relative group col-span-2">
+                <i class="fas fa-search absolute left-6 top-1/2 -translate-y-1/2 text-brand-gray group-focus-within:text-brand-yellow transition"></i>
+                <input type="text" id="musteriAra" onkeyup="aramaYap()" placeholder="Müşteri adı veya firma kodu ile hızlı ara..." 
+                       class="w-full h-full bg-brand-dark border border-white/10 pl-16 pr-6 py-5 rounded-3xl focus:border-brand-yellow outline-none transition text-white">
+            </div>
+        </section>
+
+        <main id="musteriListesi" class="flex-1 overflow-auto p-8 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+            </main>
+    </div>
+
+    <div id="m-modal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="bg-brand-dark p-8 rounded-[2.5rem] border border-white/10 w-full max-w-md shadow-2xl">
+            <h3 class="text-2xl font-bold mb-6 text-brand-yellow uppercase tracking-tighter">Müşteri Tanımla</h3>
+            <div class="space-y-4">
+                <input type="text" id="m_ad_soyad" class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl text-white outline-none focus:border-brand-yellow transition" placeholder="Firma veya Şahıs Adı">
+                <input type="email" id="m_email" class="w-full bg-brand-black border border-white/10 p-4 rounded-2xl text-white outline-none focus:border-brand-yellow transition" placeholder="E-posta Adresi">
+                <button onclick="musteriKaydet()" id="kaydetBtn" class="w-full bg-brand-yellow text-black font-black py-5 rounded-2xl shadow-lg mt-4 uppercase tracking-tighter">Sisteme Kaydet</button>
+                <button onclick="document.getElementById('m-modal').classList.add('hidden')" class="w-full text-brand-gray text-[10px] font-bold uppercase tracking-[0.2em] mt-2">Vazgeç</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        async function init() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            if (!session) { window.location.href = 'index.html'; return; }
+            getMusteriler(session.user.id);
+        }
+
+        async function getMusteriler(userId) {
+            const container = document.getElementById('musteriListesi');
+            const { data: musteriler, error } = await _supabase
+                .from('musteriler')
+                .select('*')
+                .eq('firma_id', userId)
+                .order('ad_soyad', { ascending: true });
+
+            if (error) return;
+
+            container.innerHTML = '';
+            let tAlacak = 0;
+            document.getElementById('customer-count').innerText = musteriler.length;
+
+            musteriler.forEach(m => {
+                const bakiye = parseFloat(m.bakiye || 0);
+                tAlacak += bakiye;
+                const basHarf = m.ad_soyad.charAt(0).toUpperCase();
+                const bakiyeRenk = bakiye >= 0 ? 'text-green-400' : 'text-red-400';
+
+                container.innerHTML += `
+                    <div class="bg-brand-dark p-7 rounded-[2.5rem] border border-white/5 hover:border-brand-yellow/30 transition-all group shadow-2xl relative overflow-hidden">
+                        <div class="flex justify-between items-start mb-6">
+                            <div class="w-14 h-14 bg-brand-yellow/10 rounded-2xl flex items-center justify-center text-brand-yellow text-2xl font-black">${basHarf}</div>
+                            <div class="text-right">
+                                <span class="text-[10px] text-brand-gray uppercase tracking-widest font-bold">Bakiye Durumu</span>
+                                <p class="text-xl font-black ${bakiyeRenk}">₺${bakiye.toLocaleString('tr-TR')}</p>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold mb-1 group-hover:text-brand-yellow transition leading-tight">${m.ad_soyad}</h3>
+                        <p class="text-brand-gray text-xs font-medium opacity-60">${m.email}</p>
+                        <div class="mt-8 pt-6 border-t border-white/5 flex gap-3">
+                            <button class="flex-1 bg-white/5 py-4 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition">İşlem Geçmişi</button>
+                            <button class="bg-brand-yellow/10 text-brand-yellow px-5 rounded-xl hover:bg-brand-yellow hover:text-black transition"><i class="fas fa-phone"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('total-receivable').innerText = '₺' + tAlacak.toLocaleString('tr-TR');
+        }
+
+        async function musteriKaydet() {
+            const btn = document.getElementById('kaydetBtn');
+            const ad = document.getElementById('m_ad_soyad').value;
+            const email = document.getElementById('m_email').value;
+
+            if(!ad || !email) { alert("Alanları doldurun."); return; }
+            btn.disabled = true; btn.innerText = "KAYDEDİLİYOR...";
+
+            const { data: { user } } = await _supabase.auth.getUser();
+            const { error } = await _supabase.from('musteriler').insert([{ firma_id: user.id, ad_soyad: ad, email: email, bakiye: 0 }]);
+
+            if (!error) {
+                document.getElementById('m-modal').classList.add('hidden');
+                init();
+            }
+            btn.disabled = false; btn.innerText = "SİSTEME KAYDET";
+        }
+
+        function aramaYap() {
+            let filter = document.getElementById('musteriAra').value.toUpperCase();
+            let cards = document.querySelectorAll('#musteriListesi > div');
+            cards.forEach(card => {
+                let text = card.querySelector('h3').innerText.toUpperCase();
+                card.style.display = text.indexOf(filter) > -1 ? "" : "none";
+            });
+        }
+
+        async function cikisYap() { await _supabase.auth.signOut(); window.location.href = 'index.html'; }
+        init();
+    </script>
+</body>
+</html>
